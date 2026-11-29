@@ -2,28 +2,179 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Цепочка слов — играй с друзьями</title>
-<meta name="description" content="Играй с друзьями по кругу: слово на последнюю букву, лобби, друзья и профиль">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Цепочка слов — играй с друзьями">
-<meta property="og:description" content="Играй с друзьями по кругу: слово на последнюю букву, лобби, друзья и профиль">
+<meta property="og:description" content="Слово на последнюю букву, лобби, друзья и профиль">
 <meta property="og:image" content="https://dierbekulmasov800-debug.github.io/Game/IMG_3509.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:url" content="https://dierbekulmasov800-debug.github.io/Game/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://dierbekulmasov800-debug.github.io/Game/IMG_3509.png">
 <style>
-:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0}
-body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;color:#f4f1ff;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 600px at 20% 0%,#2b1a6b,transparent),radial-gradient(800px 600px at 100% 100%,#5a1b5e,transparent),#0b0820}
-h1{margin:0;font-size:30px}
-.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.2);border-top-color:#ff7bd5;border-radius:50%;animation:sp .8s linear infinite}
+:root{color-scheme:dark;--bg:#0b0820;--card:rgba(255,255,255,.08);--bd:rgba(255,255,255,.16);--tx:#f4f1ff;--mu:#b6aedc;--ac:#8b7bff;--ac2:#ff7bd5;--bad:#ff6b8a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 700px at 20% -10%,#2b1a6b,transparent),radial-gradient(900px 600px at 100% 100%,#5a1b5e,transparent),var(--bg)}
+.bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;animation:fl 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:320px;height:320px;background:#6a5cff;left:-80px;top:10%}
+.bg i:nth-child(2){width:280px;height:280px;background:#ff5fc8;right:-60px;top:45%;animation-delay:-5s}
+.bg i:nth-child(3){width:240px;height:240px;background:#30d5c8;left:30%;bottom:-80px;animation-delay:-9s}
+@keyframes fl{to{transform:translate(50px,-70px) scale(1.2)}}
+.app{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:26px;margin:6px 0 2px;background:linear-gradient(90deg,#fff,var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mu);margin:0 0 14px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:0 0 12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:up .5s both}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 10px;font-weight:600}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+button{font:inherit;font-size:13px;border:0;border-radius:999px;padding:6px 14px;color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2));cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.95)}button.g{background:rgba(255,255,255,.12)}button:disabled{opacity:.4}
+input{font:inherit;color:var(--tx);background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:999px;padding:8px 14px;outline:none;min-width:0}
+input:focus{border-color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input{flex:1}.sp{justify-content:space-between}
+.stats{display:flex;gap:8px}.stat{flex:1;text-align:center;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 4px}
+.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--mu)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--bd)}
+.item:first-of-type{border-top:0}.mu{color:var(--mu);font-size:12px}
+.chip{display:inline-block;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.12);margin:0 6px 6px 0;font-size:13px}
+.chip.on{background:linear-gradient(135deg,var(--ac),var(--ac2))}.chip.out{opacity:.4;text-decoration:line-through}
+.big{font-size:84px;font-weight:800;text-align:center;line-height:1;margin:6px 0;text-transform:uppercase;background:linear-gradient(135deg,#fff,var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .4s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.tm{text-align:center;color:var(--mu)}.tm b{color:var(--tx);font-size:20px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:6px 4px 0}
+.w{animation:up .4s both;padding:3px 0}.w small{color:var(--mu)}
+.code{font-size:30px;font-weight:800;letter-spacing:.2em;text-align:center}.win{font-size:22px;text-align:center;margin:8px 0}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--ac2);border-radius:50%;animation:sp .8s linear infinite;margin:40px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
-a{color:#fff;text-decoration:none;font-size:14px;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#8b7bff,#ff7bd5)}
 </style></head>
-<body>
-<h1>Цепочка слов</h1>
-<div class="spin"></div>
-<a id="go" href="https://claude.ai/artifact/HHwLx3VGWCKgFdd8NYySBx">Открыть игру</a>
-<script>setTimeout(function(){location.replace("https://claude.ai/artifact/HHwLx3VGWCKgFdd8NYySBx")},800)</script>
-</body></html>
+<body><div class="bg"><i></i><i></i><i></i></div>
+<div class="app" id="app"><h1>Цепочка слов</h1><div class="spin"></div></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='slovoigra777/',T=30000,MAXP=6,ABC='абвгдежзиклмнопрстуфхцчшэюя';
+const ls={g(k,d){try{const v=localStorage.getItem('sl_'+k);return v?JSON.parse(v):d}catch(e){return d}},s(k,v){try{localStorage.setItem('sl_'+k,JSON.stringify(v))}catch(e){}}};
+const U=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+let uid=U?String(U.id):ls.g('uid',null);if(!uid){uid=String(100000+Math.random()*900000|0);ls.s('uid',uid)}
+let nick=U?(U.username||U.first_name||'Игрок'):ls.g('nick',null);
+let st=ls.g('st',{w:0,l:0,c:[]}),fr=ls.g('fr',[]);
+let users={},rooms={},cur=null,ready=false,cl,pv=false,af=false,msg='',fm='';
+const nm=i=>esc((users[i]&&users[i].n)||('ID '+i));
+const last=w=>{let i=w.length-1;while(i>0&&'ьъы'.includes(w[i]))i--;return w[i]};
+const pubU=()=>{if(cl&&nick)cl.publish(NS+'user/'+uid,JSON.stringify({n:nick,w:st.w,l:st.l}),{retain:true})};
+function connect(){
+  setTimeout(()=>{if(!ready)$('#app').innerHTML='<h1>Цепочка слов</h1><p class="sub">Не удалось подключиться. Проверь интернет и открой игру ещё раз.</p>'},12000);
+  cl=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'sl'+uid+Math.random().toString(16).slice(2,6),reconnectPeriod:3000});
+  cl.on('connect',()=>{ready=true;cl.subscribe([NS+'room/+',NS+'user/+']);Object.keys(rooms).forEach(c=>{if(rooms[c].h===uid)cl.subscribe(NS+'act/'+c)});pubU();render()});
+  cl.on('message',(t,m)=>{
+    const p=t.slice(NS.length).split('/'),s=m.toString();
+    try{
+      if(p[0]==='room'&&/^[A-Z]{4}$/.test(p[1])){
+        if(!s){delete rooms[p[1]]}else{const r=JSON.parse(s);if(Array.isArray(r.p)&&Array.isArray(r.a)&&Array.isArray(r.wd))rooms[p[1]]=r}
+      }else if(p[0]==='user'&&/^\d{1,12}$/.test(p[1])){if(s)users[p[1]]=JSON.parse(s)}
+      else if(p[0]==='act'&&/^[A-Z]{4}$/.test(p[1])){hostAct(p[1],JSON.parse(s))}
+    }catch(e){}
+    render();
+  });
+}
+function render(){
+  if(!ready)return;
+  const a=document.activeElement,id=a&&a.id,v=a&&a.value;
+  let h='<h1>Цепочка слов</h1>';
+  if(!nick)h+=authV();else if(cur&&rooms[cur])h+=roomV(rooms[cur]);else{cur=null;h+=homeV()}
+  $('#app').innerHTML=h;
+  if(id){const e=document.getElementById(id);if(e){e.value=v;e.focus()}}
+  const r=cur&&rooms[cur];if(r&&r.s==='done')count(r);
+}
+function authV(){return `<p class="sub">Придумай ник</p><div class="card"><div class="row"><input id="nick" maxlength="16" placeholder="Твой ник" onkeydown="if(event.key==='Enter')reg()"><button onclick="reg()">Войти</button></div><div class="err">${msg}</div></div>`}
+function reg(){const n=$('#nick').value.trim();if(n.length<2){msg='Минимум 2 символа';return render()}nick=n;ls.s('nick',n);msg='';pubU();render()}
+function homeV(){
+  const open=Object.entries(rooms).filter(([k,r])=>r.s==='lobby'&&r.p.length<MAXP&&Date.now()-r.ts<180000);
+  return `<p class="sub">Привет, ${esc(nick)}!</p>
+  <div class="row" style="margin-bottom:12px"><button onclick="pv=!pv;render()">👤 Профиль</button><button class="g" onclick="af=!af;fm='';render()">+ Добавить друга</button></div>
+  ${pv?`<div class="card"><h2>Профиль</h2><div class="row sp"><b>${esc(nick)}</b><span class="mu">ID: <b style="color:var(--tx)">${uid}</b></span></div><div class="stats" style="margin-top:10px"><div class="stat"><b>${st.w}</b><span>победы</span></div><div class="stat"><b>${st.l}</b><span>поражения</span></div><div class="stat"><b>${st.w+st.l}</b><span>игр</span></div></div><p class="mu" style="margin:10px 0 0">Отправь свой ID друзьям, чтобы они добавили тебя</p></div>`:''}
+  ${af?`<div class="card"><h2>Добавить друга по ID</h2><div class="row"><input id="fid" inputmode="numeric" maxlength="12" placeholder="ID друга" onkeydown="if(event.key==='Enter')addF()"><button onclick="addF()">Добавить</button></div><div class="err">${fm}</div></div>`:''}
+  <div class="card"><h2>Играть</h2><div class="row"><button onclick="mk()">Создать комнату</button><input id="jc" maxlength="4" placeholder="Код" style="max-width:90px;text-transform:uppercase"><button class="g" onclick="jn($('#jc').value.trim().toUpperCase())">Войти</button></div><div class="err">${msg}</div>
+  ${open.map(([k,r])=>`<div class="item"><span>Комната ${k} <span class="mu">· ${nm(r.h)} · ${r.p.length}/${MAXP}</span></span><button onclick="jn('${k}')">Войти</button></div>`).join('')}</div>
+  <div class="card"><h2>Друзья</h2>${fr.length?fr.map(i=>`<div class="item"><span>${nm(i)}</span><span class="mu">${users[i]?users[i].w+' поб. / '+users[i].l+' пор.':''}</span></div>`).join(''):'<div class="mu">Пока никого</div>'}</div>`;
+}
+function addF(){
+  const v=($('#fid').value||'').trim();
+  if(v===uid)fm='Это твой ID';else if(fr.includes(v))fm='Уже в друзьях';else if(!users[v])fm='Игрок не найден. Пусть откроет игру хотя бы раз';
+  else{fr.push(v);ls.s('fr',fr);fm='';af=false}
+  render();
+}
+function pub(c,r){r.ts=Date.now();rooms[c]=r;cl.publish(NS+'room/'+c,JSON.stringify(r),{retain:true});render()}
+function mk(){
+  const c=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+  cl.subscribe(NS+'act/'+c);
+  pub(c,{id:c+Date.now(),h:uid,p:[uid],a:[],s:'lobby',wd:[],l:null,t:null,dl:0,win:null});
+  cur=c;msg='';render();
+}
+function jn(c){
+  const r=rooms[c];
+  if(!r||r.s!=='lobby'){msg='Комната не найдена или игра уже идёт';return render()}
+  if(!r.p.includes(uid)){if(r.p.length>=MAXP){msg='Комната заполнена';return render()}act(c,{k:'join',id:uid})}
+  cur=c;msg='';render();
+}
+function act(c,a){const r=rooms[c];if(r&&r.h===uid)hostAct(c,a);else cl.publish(NS+'act/'+c,JSON.stringify(a))}
+function elim(c,r,id){
+  const i=r.a.indexOf(id);if(i<0)return;
+  r.a=r.a.filter(x=>x!==id);
+  if(r.a.length<=1){r.s='done';r.win=r.a[0]||null}
+  else if(r.t===id){r.t=r.a[i%r.a.length];r.dl=Date.now()+T}
+  pub(c,r);
+}
+function hostAct(c,a){
+  const r=rooms[c];if(!r||r.h!==uid||!a)return;
+  if(a.k==='join'&&r.s==='lobby'&&!r.p.includes(a.id)&&r.p.length<MAXP&&/^\d{1,12}$/.test(a.id)){r.p.push(a.id);pub(c,r)}
+  else if(a.k==='leave'){if(r.s==='lobby'){r.p=r.p.filter(x=>x!==a.id);pub(c,r)}else if(r.s==='play')elim(c,r,a.id)}
+  else if(a.k==='word'&&r.s==='play'&&r.t===a.id&&typeof a.w==='string'){
+    const w=a.w.toLowerCase();
+    if(!/^[а-яё]{2,}$/.test(w)||w[0]!==r.l||r.wd.some(x=>x.w===w))return;
+    r.wd.push({u:a.id,w});r.l=last(w);r.t=r.a[(r.a.indexOf(a.id)+1)%r.a.length];r.dl=Date.now()+T;pub(c,r);
+  }
+}
+function roomV(r){
+  const chips=r.p.map(i=>`<span class="chip ${r.s==='play'&&r.t===i?'on':''} ${r.s!=='lobby'&&!r.a.includes(i)?'out':''}">${nm(i)}${i===r.h?' ★':''}</span>`).join('');
+  const log=`<div class="card"><h2>Слова</h2>${[...r.wd].reverse().map(x=>`<div class="w">${esc(x.w)} <small>· ${nm(x.u)}</small></div>`).join('')||'<div class="mu">Пока пусто</div>'}</div>`;
+  if(r.s==='lobby')return `<p class="sub">Лобби</p><div class="card"><h2>Код комнаты</h2><div class="code">${cur}</div><p class="mu" style="text-align:center">Друзья вводят код на главной</p></div><div class="card"><h2>Игроки ${r.p.length}/${MAXP}</h2>${chips}${r.h===uid?`<div class="row" style="margin-top:8px"><input id="L" maxlength="1" placeholder="Буква" style="max-width:90px"><button onclick="start()" ${r.p.length<2?'disabled':''}>Начать</button></div>`:'<div class="mu">Ждём, пока хозяин начнёт…</div>'}<div class="row" style="margin-top:8px"><button class="g" onclick="leave()">Выйти</button></div></div>`;
+  if(r.s==='done')return `<p class="sub">Игра окончена</p><div class="card"><div class="win">🏆 ${r.win?nm(r.win):'Никто'}</div>${chips}<div class="row" style="margin-top:8px"><button onclick="leave()">На главную</button></div></div>${log}`;
+  return `<div class="card"><div class="big">${esc(r.l)}</div><div class="tm">Ход: <b>${nm(r.t)}</b> · <b id="tm">${Math.max(0,Math.ceil((r.dl-Date.now())/1000))}</b> с</div><div style="margin-top:10px">${chips}</div>${r.t===uid?`<div class="row"><input id="w" placeholder="Слово на «${esc(r.l)}»" autocomplete="off" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">Ответить</button></div>`:''}<div class="err">${msg}</div></div>${log}`;
+}
+function start(){
+  const r=rooms[cur];if(!r||r.h!==uid||r.p.length<2)return;
+  let l=($('#L').value||'').trim().toLowerCase();if(!ABC.includes(l))l=ABC[Math.random()*ABC.length|0];
+  r.s='play';r.a=[...r.p];r.t=r.p[0];r.l=l;r.wd=[];r.dl=Date.now()+T;pub(cur,r);
+}
+function send(){
+  const r=rooms[cur];if(!r||r.s!=='play'||r.t!==uid)return;
+  const w=$('#w').value.trim().toLowerCase();
+  if(!/^[а-яё]{2,}$/.test(w)){msg='Только русские буквы, минимум 2';return render()}
+  if(w[0]!==r.l){msg='Слово должно начинаться на «'+r.l.toUpperCase()+'»';return render()}
+  if(r.wd.some(x=>x.w===w)){msg='Это слово уже было';return render()}
+  msg='';act(cur,{k:'word',id:uid,w});
+}
+function leave(){
+  const r=rooms[cur];
+  if(r){
+    if(r.h===uid){delete rooms[cur];cl.publish(NS+'room/'+cur,'',{retain:true})}
+    else act(cur,{k:'leave',id:uid});
+  }
+  cur=null;render();
+}
+function count(r){
+  if(!r.p.includes(uid)||st.c.includes(r.id))return;
+  const w=r.win===uid;st.w+=w?1:0;st.l+=w?0:1;st.c=[...st.c,r.id].slice(-30);ls.s('st',st);pubU();
+}
+setInterval(()=>{
+  if(!ready)return;
+  const r=cur&&rooms[cur];
+  if(r&&r.s==='play'){const t=$('#tm');if(t)t.textContent=Math.max(0,Math.ceil((r.dl-Date.now())/1000))}
+  Object.entries(rooms).forEach(([c,x])=>{
+    if(x.h!==uid)return;
+    if(x.s==='play'&&Date.now()>x.dl)elim(c,x,x.t);
+    else if(x.s==='lobby'&&Date.now()-x.ts>30000)pub(c,x);
+  });
+},500);
+if(nick||true)connect();
+</script></body></html>
