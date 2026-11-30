@@ -76,6 +76,10 @@ input:focus{border-color:var(--mint)}
 #load{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;transition:opacity .4s}
 .sp2{width:46px;height:46px;border-radius:50%;border:4px solid #ffffff22;border-top-color:var(--mint);animation:r .8s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
+
+.qr{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.qr .n{flex:1;font-weight:800;font-size:13px}.qr small{color:var(--mut);font-weight:600}
+.bar{height:5px;border-radius:3px;background:#ffffff1f;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint);transition:width .4s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -98,6 +102,7 @@ input:focus{border-color:var(--mint)}
  <div class="modes" id="modes"></div>
  <button class="btn big" id="playBot">Играть сейчас</button>
  <button class="btn big g" id="playFr">Позвать друга в бой</button>
+ <div class="lbl" id="qh"></div><div id="quests"></div>
 </main>
 
 <main id="game">
@@ -106,7 +111,7 @@ input:focus{border-color:var(--mint)}
  <div id="chain"></div>
  <div class="in"><input id="wi" placeholder="Твоё слово" autocomplete="off" autocapitalize="off"><button class="btn" id="send">Ответить</button></div>
  <div class="err" id="err"></div>
- <button class="btn g s" id="giveUp" style="margin-top:8px">Сдаться</button>
+ <div style="display:flex;gap:8px;margin-top:8px"><button class="btn s" id="helpBtn">Помощь</button><button class="btn g s" id="giveUp">Сдаться</button></div>
 </main>
 </div>
 
@@ -135,6 +140,11 @@ input:focus{border-color:var(--mint)}
  <div id="invList"></div>
 </div></div>
 
+<div class="ov" id="ovSecret"><div class="sh">
+ <h2>Секретная панель <button class="x" data-close>×</button></h2>
+ <div class="add"><input id="secIn" placeholder="Код" inputmode="numeric"><button class="btn s" id="secBtn">Ввести</button></div>
+</div></div>
+
 <div class="ov" id="ovEnd"><div class="sh" style="text-align:center;border-radius:22px;margin:auto 14px">
  <h2 style="justify-content:center" id="endT"></h2><p class="sub" id="endS"></p>
  <button class="btn big" id="again">Играть ещё</button><button class="btn big g" id="toLobby">В лобби</button>
@@ -151,6 +161,7 @@ const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catc
 const Store={get(){try{return JSON.parse(localStorage.getItem('wg2'))}catch(e){return null}},set(v){try{localStorage.setItem('wg2',JSON.stringify(v))}catch(e){}}};
 const tgu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
 let S=Store.get()||{id:String(tgu?tgu.id:Math.floor(100000+Math.random()*899999)),nick:(tgu&&tgu.first_name)||'Игрок',w:0,l:0,friends:[{id:'700001',nick:'Тест-друг'}],inbox:[]};
+S.help??=3;S.unl??=false;S.gift??='';S.st??={words:0,games:0,wins:0,cities:0,long:0,blitz:0};
 const save=()=>Store.set(S);
 const Net={
  sendRequest(id){if(id===S.id)return 'Это твой собственный ID';if(S.friends.some(f=>f.id===id))return 'Этот игрок уже в друзьях';
@@ -187,7 +198,7 @@ function startGame(opp,m){
  $('#hint').innerHTML=`Режим: ${MODES[m].n}. Назови любое слово, ${MODES[m].d}.`;
  setTurn('me');$('#wi').focus();
 }
-function setTurn(t){G.turn=t;$('#p1').classList.toggle('act',t==='me');$('#p2').classList.toggle('act',t==='op');
+function setTurn(t){G.turn=t;updHelp();$('#p1').classList.toggle('act',t==='me');$('#p2').classList.toggle('act',t==='op');
  $('#wi').disabled=$('#send').disabled=t!=='me';startTimer();
  if(t==='op')setTimeout(botMove,900+Math.random()*1200)}
 function startTimer(){clearInterval(tmr);let max=MODES[G.m].t,left=max;
@@ -217,12 +228,12 @@ async function myMove(){if(G.over||G.turn!=='me'||busy)return;const w=$('#wi').v
  if(!MODES[G.m].list){busy=true;$('#err').textContent='Проверяю слово…';const ok=await inDict(w);busy=false;
   if(G.over||G.turn!=='me')return;
   if(ok===false){$('#err').textContent='Такого слова нет в словаре';return}}
- $('#err').textContent='';$('#wi').value='';add(w,'me');setTurn('op')}
+ $('#err').textContent='';$('#wi').value='';add(w,'me');countWord();setTurn('op')}
 function botMove(){if(G.over)return;const M=MODES[G.m];
  const opts=pool(G.m).filter(x=>{const n=norm(x);return !G.used.has(n)&&(!G.last||n[0]===G.last)&&(!M.ok||M.ok(n))});
  if(!opts.length){finish(true,'Соперник не нашёл слово');return}
  add(opts[Math.floor(Math.random()*opts.length)],'op');setTurn('me');$('#wi').focus()}
-function finish(win,why){if(G.over)return;G.over=true;clearInterval(tmr);win?S.w++:S.l++;save();
+function finish(win,why){if(G.over)return;G.over=true;clearInterval(tmr);win?S.w++:S.l++;S.st.games++;if(win){S.st.wins++;if(G.m==='blitz')S.st.blitz++}save();renderQuests();
  $('#endT').textContent=win?'Ты победил!':'Ты проиграл';$('#endS').textContent=why+'. Слов в цепочке: '+G.used.size;$('#ovEnd').classList.add('on');renderProfile()}
 function toLobby(){clearInterval(tmr);$('#game').style.display='none';$('#lobby').style.display='block';$('#ovEnd').classList.remove('on')}
 
@@ -245,7 +256,7 @@ function invite(f){closeAll();toast('Приглашение отправлено
 function incoming(){const names=['Мама','Али','Рустам','Амир'];const nm=names[Math.floor(Math.random()*names.length)];
  S.inbox.push({id:'q'+Date.now(),type:'friend',from:String(Math.floor(100000+Math.random()*899999)),nick:nm});save();renderInbox();toast(nm+' хочет добавить тебя в друзья')}
 
-$('#meBtn').onclick=()=>$('#ovProfile').classList.add('on');
+$('#meBtn').onclick=()=>{$('#ovProfile').classList.add('on');tapProfile()};$('#pfAv').onclick=tapProfile;
 $('#frBtn').onclick=()=>{renderFriends();$('#ovFriends').classList.add('on')};
 $('#bellBtn').onclick=()=>{renderInbox();$('#ovInbox').classList.add('on')};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('on'));
@@ -261,7 +272,40 @@ $('#giveUp').onclick=()=>finish(false,'Ты сдался');
 $('#again').onclick=()=>{$('#ovEnd').classList.remove('on');startGame(G.opp,G.m)};
 $('#toLobby').onclick=toLobby;
 
-save();renderModes();refresh();
+
+/* ===== ПОМОЩЬ, ЗАДАНИЯ, СЕКРЕТНАЯ ПАНЕЛЬ ===== */
+function updHelp(){$('#helpBtn').textContent='Помощь ('+(S.unl?'∞':S.help)+')'}
+function useHelp(){if(!G||G.over||G.turn!=='me')return;
+ if(!S.unl&&S.help<1){toast('Помощь закончилась. Выполни задание в лобби');return}
+ const M=MODES[G.m];
+ const opts=pool(G.m).filter(x=>{const n=norm(x);return !G.used.has(n)&&(!G.last||n[0]===G.last)&&(!M.ok||M.ok(n))});
+ if(!opts.length){toast('Не нашёл подходящего слова');return}
+ if(!S.unl)S.help--;save();$('#err').textContent='';
+ add(opts[Math.floor(Math.random()*opts.length)],'me');updHelp();renderQuests();setTurn('op')}
+const QS=[
+ {k:'words',t:'Напиши 20 слов',n:20,r:1},
+ {k:'games',t:'Сыграй 3 игры',n:3,r:1},
+ {k:'wins',t:'Победи в игре',n:1,r:2},
+ {k:'cities',t:'Напиши 5 городов в режиме «Города»',n:5,r:2},
+ {k:'long',t:'Напиши 5 длинных слов',n:5,r:2},
+ {k:'blitz',t:'Выиграй в «Блице»',n:1,r:3}];
+function countWord(){S.st.words++;if(G.m==='cities')S.st.cities++;if(G.m==='long')S.st.long++;save();renderQuests()}
+function renderQuests(){
+ $('#qh').textContent='Задания. Помощь: '+(S.unl?'∞':S.help);
+ const el=$('#quests');el.innerHTML='';const today=new Date().toDateString();
+ const row=(title,sub,pct,ready,label,fn)=>{const r=document.createElement('div');r.className='qr';
+  r.innerHTML=`<div class="n">${title}<small> ${sub}</small><div class="bar"><i style="width:${pct}%"></i></div></div>`+(ready?`<button class="btn s">${label}</button>`:'');
+  if(ready)r.querySelector('button').onclick=fn;el.appendChild(r)};
+ row('Подарок дня','+1 помощь',S.gift===today?100:0,S.gift!==today,'Забрать',()=>{S.gift=today;S.help++;save();toast('+1 помощь');renderQuests();updHelp()});
+ QS.forEach(q=>{const v=Math.min(S.st[q.k],q.n);
+  row(q.t,`${v}/${q.n}, награда +${q.r}`,v/q.n*100,S.st[q.k]>=q.n,'+'+q.r,()=>{S.st[q.k]-=q.n;S.help+=q.r;save();toast('Получено: +'+q.r+' помощи');renderQuests();updHelp()})})}
+let tapN=0,tapT=0;
+function tapProfile(){const now=Date.now();tapN=(now-tapT<2000)?tapN+1:1;tapT=now;
+ if(tapN>=10){tapN=0;closeAll();$('#secIn').value='';$('#ovSecret').classList.add('on')}}
+$('#secBtn').onclick=()=>{if($('#secIn').value.trim()==='777'){S.unl=true;save();closeAll();updHelp();renderQuests();toast('Секрет открыт: помощь без ограничений')}else toast('Неверный код')};
+$('#helpBtn').onclick=useHelp;
+
+save();renderModes();refresh();renderQuests();
 setTimeout(()=>{const l=$('#load');l.style.opacity=0;setTimeout(()=>l.remove(),400)},900);
 </script>
 </body>
