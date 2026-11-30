@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Игра в слова</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#120f2a;--bg2:#2b1b57;--card:#ffffff14;--line:#ffffff22;--tx:#f3f0ff;--mut:#a9a2cf;--coral:#ff6b57;--mint:#5ef2c0;--gold:#ffd166}
@@ -172,7 +173,7 @@ const Net={
  sendRequest(id){if(id===S.id)return 'Это твой собственный ID';if(S.friends.some(f=>f.id===id))return 'Этот игрок уже в друзьях';
   if(!/^\d{5,12}$/.test(id))return 'ID состоит из 5–12 цифр';return 'ok'},
  answer(rid,ok){const r=S.inbox.find(x=>x.id===rid);S.inbox=S.inbox.filter(x=>x.id!==rid);
-  if(ok&&r&&!S.friends.some(f=>f.id===r.from))S.friends.push({id:r.from,nick:r.nick});save()}
+  if(ok&&r&&!S.friends.some(f=>f.id===r.from))S.friends.push({id:r.from,nick:r.nick});save();if(r){clearIn(r);if(ok)send(r.from,'f',{t:'accept'})}}
 };
 
 /* ===== СЛОВА ===== */
@@ -196,16 +197,16 @@ const pool=m=>MODES[m].list?L[MODES[m].list]:L.words.concat(L.animals,L.cities);
 let G=null,mode='classic',tmr=null;
 function renderModes(){const el=$('#modes');el.innerHTML='';Object.entries(MODES).forEach(([k,m])=>{const b=document.createElement('button');b.className='mode'+(k===mode?' sel':'');b.innerHTML=`<b>${m.n}</b><small>${m.d}</small>`;b.onclick=()=>{mode=k;renderModes()};el.appendChild(b)})}
 
-function startGame(opp,m){
- G={m,opp,used:new Set(),last:null,turn:'me',over:false};
+function startGame(opp,m,net,first){
+ G={m,opp,used:new Set(),last:null,turn:'me',over:false,net:net||null};
  $('#lobby').style.display='none';$('#game').style.display='block';
  $('#p1').textContent=S.nick;$('#p2').textContent=opp;$('#chain').innerHTML='';$('#err').textContent='';
  $('#hint').innerHTML=`Режим: ${MODES[m].n}. Назови любое слово, ${MODES[m].d}.`;
- setTurn('me');$('#wi').focus();
+ setTurn(first||'me');$('#wi').focus();
 }
 function setTurn(t){G.turn=t;updHelp();$('#p1').classList.toggle('act',t==='me');$('#p2').classList.toggle('act',t==='op');
  $('#wi').disabled=$('#send').disabled=t!=='me';startTimer();
- if(t==='op')setTimeout(botMove,900+Math.random()*1200)}
+ if(t==='op'&&!G.net)setTimeout(botMove,900+Math.random()*1200)}
 function startTimer(){clearInterval(tmr);let max=MODES[G.m].t,left=max;
  const upd=()=>{$('#tmN').textContent=left;$('#tm').style.setProperty('--p',(left/max*100)+'%');$('#tm').classList.toggle('low',left<=5)};upd();
  tmr=setInterval(()=>{left--;upd();if(left<=0){clearInterval(tmr);if(G.turn==='me')finish(false,'Время вышло');else finish(true,'У соперника вышло время')}},1000)}
@@ -233,12 +234,12 @@ async function myMove(){if(G.over||G.turn!=='me'||busy)return;const w=$('#wi').v
  if(!MODES[G.m].list){busy=true;$('#err').textContent='Проверяю слово…';const ok=await inDict(w);busy=false;
   if(G.over||G.turn!=='me')return;
   if(ok===false){$('#err').textContent='Такого слова нет в словаре';return}}
- $('#err').textContent='';$('#wi').value='';add(w,'me');countWord();setTurn('op')}
+ $('#err').textContent='';$('#wi').value='';add(w,'me');sendW(w);countWord();setTurn('op')}
 function botMove(){if(G.over)return;const M=MODES[G.m];
  const opts=pool(G.m).filter(x=>{const n=norm(x);return !G.used.has(n)&&(!G.last||n[0]===G.last)&&(!M.ok||M.ok(n))});
  if(!opts.length){finish(true,'Соперник не нашёл слово');return}
  add(opts[Math.floor(Math.random()*opts.length)],'op');setTurn('me');$('#wi').focus()}
-function finish(win,why){if(G.over)return;G.over=true;clearInterval(tmr);win?S.w++:S.l++;S.st.games++;if(win){S.st.wins++;if(G.m==='blitz')S.st.blitz++}save();renderQuests();
+function finish(win,why,rcv){if(G.over)return;if(G.net&&!rcv)gpub({t:'end',won:win});G.over=true;clearInterval(tmr);win?S.w++:S.l++;S.st.games++;if(win){S.st.wins++;if(G.m==='blitz')S.st.blitz++}save();pubU();renderQuests();
  $('#endT').textContent=win?'Ты победил!':'Ты проиграл';$('#endS').textContent=why+'. Слов в цепочке: '+G.used.size;$('#ovEnd').classList.add('on');renderProfile()}
 function toLobby(){clearInterval(tmr);$('#game').style.display='none';$('#lobby').style.display='block';$('#ovEnd').classList.remove('on')}
 
@@ -251,13 +252,12 @@ function renderInbox(){const el=$('#inbox');el.innerHTML=S.inbox.length?'':'<div
  S.inbox.forEach(q=>{const r=document.createElement('div');r.className='row';
   r.innerHTML=`<span class="av">${esc(q.nick[0]).toUpperCase()}</span><div class="n">${esc(q.nick)}<small>${q.type==='battle'?'зовёт в бой: '+MODES[q.mode].n:'хочет добавить тебя в друзья'}</small></div><button class="btn s">Принять</button><button class="btn s c">Отклонить</button>`;
   const [a,d]=r.querySelectorAll('button');
-  a.onclick=()=>{if(q.type==='battle'){S.inbox=S.inbox.filter(x=>x.id!==q.id);save();closeAll();startGame(q.nick,q.mode)}else{Net.answer(q.id,true);toast(q.nick+' теперь в друзьях')}refresh()};
-  d.onclick=()=>{S.inbox=S.inbox.filter(x=>x.id!==q.id);save();refresh()};el.appendChild(r)});
+  a.onclick=()=>{if(q.type==='battle'){S.inbox=S.inbox.filter(x=>x.id!==q.id);save();closeAll();joinGame(q)}else{Net.answer(q.id,true);toast(q.nick+' теперь в друзьях')}refresh()};
+  d.onclick=()=>{S.inbox=S.inbox.filter(x=>x.id!==q.id);clearIn(q);save();refresh()};el.appendChild(r)});
  const n=S.inbox.length,b=$('#bellBd');b.textContent=n;b.classList.toggle('on',n>0)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function refresh(){renderProfile();renderFriends();renderInbox()}
 function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
-function invite(f){closeAll();toast('Приглашение отправлено: '+f.nick);setTimeout(()=>{toast(f.nick+' принял вызов');startGame(f.nick,mode)},1400)}
 function incoming(){const names=['Мама','Али','Рустам','Амир'];const nm=names[Math.floor(Math.random()*names.length)];
  S.inbox.push({id:'q'+Date.now(),type:'friend',from:String(Math.floor(100000+Math.random()*899999)),nick:nm});save();renderInbox();toast(nm+' хочет добавить тебя в друзья')}
 
@@ -265,16 +265,19 @@ $('#meBtn').onclick=()=>{$('#ovProfile').classList.add('on')};$('#pfIdAv').oncli
 $('#frBtn').onclick=()=>{renderFriends();$('#ovFriends').classList.add('on')};
 $('#bellBtn').onclick=()=>{renderInbox();$('#ovInbox').classList.add('on')};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('on'));
-$('#addBtn').onclick=()=>{const id=$('#addId').value.trim(),r=Net.sendRequest(id);if(r!=='ok'){toast(r);return}$('#addId').value='';toast('Запрос отправлен. Ждём ответа друга')};
+$('#addBtn').onclick=()=>{const id=$('#addId').value.trim(),r=Net.sendRequest(id);if(r!=='ok'){toast(r);return}
+ if(!mq||!mq.connected){toast('Нет связи с сервером. Проверь интернет');return}
+ if(!users[id]){toast('Игрок не найден. Пусть откроет игру хотя бы раз');return}
+ send(id,'f',{t:'friend'});$('#addId').value='';toast('Запрос отправлен. Ждём ответа друга')};
 $('#demoReq').onclick=()=>{$('#ovFriends').classList.remove('on');setTimeout(incoming,500)};
-$('#nickSave').onclick=()=>{const v=$('#nickIn').value.trim();if(v.length<2){toast('Ник от 2 символов');return}S.nick=v;save();renderProfile();toast('Ник сохранён')};
+$('#nickSave').onclick=()=>{const v=$('#nickIn').value.trim();if(v.length<2){toast('Ник от 2 символов');return}S.nick=v;save();pubU();renderProfile();toast('Ник сохранён')};
 $('#cpId').onclick=()=>{try{navigator.clipboard.writeText(S.id);toast('ID скопирован')}catch(e){toast('ID: '+S.id)}};
 $('#playBot').onclick=()=>startGame('Бот Слово',mode);
 $('#playFr').onclick=()=>{const el=$('#invList');el.innerHTML=S.friends.length?'':'<div class="empty">Сначала добавь друга по ID.</div>';
  S.friends.forEach(f=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<span class="av">${f.nick[0].toUpperCase()}</span><div class="n">${esc(f.nick)}<small>Режим: ${MODES[mode].n}</small></div><button class="btn s">Позвать</button>`;r.querySelector('button').onclick=()=>invite(f);el.appendChild(r)});$('#ovInvite').classList.add('on')};
 $('#send').onclick=myMove;$('#wi').onkeydown=e=>{if(e.key==='Enter')myMove()};
 $('#giveUp').onclick=()=>finish(false,'Ты сдался');
-$('#again').onclick=()=>{$('#ovEnd').classList.remove('on');startGame(G.opp,G.m)};
+$('#again').onclick=()=>{$('#ovEnd').classList.remove('on');if(G.net)toLobby();else startGame(G.opp,G.m)};
 $('#toLobby').onclick=toLobby;
 
 
@@ -286,7 +289,7 @@ function useHelp(){if(!G||G.over||G.turn!=='me')return;
  const opts=pool(G.m).filter(x=>{const n=norm(x);return !G.used.has(n)&&(!G.last||n[0]===G.last)&&(!M.ok||M.ok(n))});
  if(!opts.length){toast('Не нашёл подходящего слова');return}
  if(!S.unl)S.help--;save();$('#err').textContent='';
- add(opts[Math.floor(Math.random()*opts.length)],'me');updHelp();renderQuests();setTurn('op')}
+ {const hw=opts[Math.floor(Math.random()*opts.length)];add(hw,'me');sendW(hw)}updHelp();renderQuests();setTurn('op')}
 const QS=[
  {k:'words',t:'Напиши 20 слов',n:20,r:1},
  {k:'games',t:'Сыграй 3 игры',n:3,r:1},
@@ -311,6 +314,40 @@ function tapProfile(){const now=Date.now();tapN=(now-tapT<2000)?tapN+1:1;tapT=no
 $('#secBtn').onclick=()=>{if($('#secIn').value.trim()==='777'){S.unl=true;save();closeAll();updHelp();renderQuests();toast('Секрет открыт: помощь без ограничений')}else toast('Неверный код')};
 $('#helpBtn').onclick=useHelp;
 $('#questBtn').onclick=()=>{renderQuests();$('#ovQuests').classList.add('on')};
+
+/* ===== СЕТЬ (MQTT, как в первой версии) ===== */
+const NS='slovoigra777/';let mq=null,users={},pend=null;
+const inT=(to,from,k)=>NS+'in/'+to+'/'+from+'/'+k;
+const send=(to,k,o)=>{if(mq&&mq.connected)mq.publish(inT(to,S.id,k),JSON.stringify(Object.assign({nick:S.nick,ts:Date.now()},o)),{retain:true,qos:1})};
+const clearIn=q=>{if(mq&&mq.connected&&q&&q.from)mq.publish(inT(S.id,q.from,q.type==='battle'?'b':'f'),'',{retain:true})};
+const pubU=()=>{if(mq&&mq.connected)mq.publish(NS+'user/'+S.id,JSON.stringify({n:S.nick,w:S.w,l:S.l,p:0}),{retain:true})};
+const gpub=o=>{if(mq&&G&&G.net)mq.publish(NS+'g/'+G.net.gid,JSON.stringify(Object.assign({f:S.id},o)),{qos:1})};
+const sendW=w=>gpub({t:'w',w});
+function netInit(){if(typeof mqtt==='undefined')return;
+ mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'sw'+S.id+Math.random().toString(16).slice(2,6),reconnectPeriod:3000});
+ mq.on('connect',()=>{mq.subscribe([NS+'user/+',NS+'in/'+S.id+'/+/+']);pubU()});
+ mq.on('message',(t,m)=>{const p=t.slice(NS.length).split('/'),s=m.toString();if(!s)return;let o;try{o=JSON.parse(s)}catch(e){return}
+  if(p[0]==='user')users[p[1]]=o;else if(p[0]==='in')onIn(p[2],o);else if(p[0]==='g'&&o.f!==S.id)onG(p[1],o)})}
+function onIn(from,o){const nm=o.nick||('ID '+from);
+ if(o.t==='friend'){if(S.friends.some(f=>f.id===from)){clearIn({from});return}
+  if(!S.inbox.some(x=>x.id==='f'+from)){S.inbox.push({id:'f'+from,type:'friend',from,nick:nm});save();renderInbox();toast(nm+' хочет добавить тебя в друзья')}}
+ else if(o.t==='accept'){if(!S.friends.some(f=>f.id===from))S.friends.push({id:from,nick:nm});save();clearIn({from});renderFriends();toast(nm+' принял запрос в друзья')}
+ else if(o.t==='battle'){if(Date.now()-o.ts>180000){clearIn({from,type:'battle'});return}
+  if(!S.inbox.some(x=>x.id===o.gid)){S.inbox.push({id:o.gid,type:'battle',from,nick:nm,mode:MODES[o.mode]?o.mode:'classic',gid:o.gid});save();renderInbox();toast(nm+' зовёт тебя в бой')}}}
+function onG(gid,o){
+ if(o.t==='join'&&pend&&pend.gid===gid){clearTimeout(pend.to);const pp=pend;pend=null;toast(pp.f.nick+' принял вызов');startGame(pp.f.nick,pp.mode,{gid},'me');return}
+ if(!G||!G.net||G.net.gid!==gid||G.over)return;
+ if(o.t==='w'&&G.turn==='op'){add(o.w,'op');setTurn('me');$('#wi').focus()}
+ else if(o.t==='end')finish(!o.won,o.won?'Соперник победил':'Соперник проиграл',true)}
+function invite(f){closeAll();
+ if(!users[f.id]){toast('Приглашение отправлено: '+f.nick);setTimeout(()=>{toast(f.nick+' принял вызов');startGame(f.nick,mode)},1400);return}
+ if(!mq||!mq.connected){toast('Нет связи с сервером. Проверь интернет');return}
+ if(pend)clearTimeout(pend.to);const gid=Math.random().toString(36).slice(2,8);
+ pend={gid,f,mode,to:setTimeout(()=>{pend=null;toast(f.nick+' не ответил')},60000)};
+ mq.subscribe(NS+'g/'+gid);send(f.id,'b',{t:'battle',gid,mode});toast('Приглашение отправлено: '+f.nick+'. Ждём ответа…')}
+function joinGame(q){if(!mq||!mq.connected){toast('Нет связи с сервером');return}
+ clearIn(q);mq.subscribe(NS+'g/'+q.gid,()=>{startGame(q.nick,q.mode,{gid:q.gid},'op');gpub({t:'join'})})}
+netInit();
 
 save();renderModes();refresh();renderQuests();
 setTimeout(()=>{const l=$('#load');l.style.opacity=0;setTimeout(()=>l.remove(),400)},900);
