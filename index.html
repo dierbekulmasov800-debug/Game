@@ -117,7 +117,7 @@ input:focus{border-color:var(--mint)}
 
 <div class="ov" id="ovProfile"><div class="sh">
  <h2>Профиль <button class="x" data-close>×</button></h2>
- <div class="row"><span class="av" id="pfAv" style="width:44px;height:44px;font-size:18px"></span><div class="n"><span id="pfNm"></span><small>Твой ID: <b id="pfId"></b></small></div><button class="btn s g" id="cpId">Копировать ID</button></div>
+ <div class="row"><span class="av" id="pfAv" style="width:44px;height:44px;font-size:18px"></span><div class="n"><span id="pfNm"></span><small style="display:flex;align-items:center;gap:6px">Твой ID: <b id="pfId"></b><span class="av" id="pfIdAv" style="width:22px;height:22px;font-size:11px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent"></span></small></div><button class="btn s g" id="cpId">Копировать ID</button></div>
  <div class="st"><div><b id="pfW">0</b>побед</div><div><b id="pfL">0</b>поражений</div></div>
  <div class="lbl">Сменить ник</div>
  <div class="add"><input id="nickIn" maxlength="14"><button class="btn s" id="nickSave">Сохранить</button></div>
@@ -239,7 +239,7 @@ function toLobby(){clearInterval(tmr);$('#game').style.display='none';$('#lobby'
 
 /* ===== ПРОФИЛЬ, ДРУЗЬЯ, УВЕДОМЛЕНИЯ ===== */
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
-function renderProfile(){const a=S.nick[0].toUpperCase();$('#meAv').textContent=a;$('#pfAv').textContent=a;$('#meNm').textContent=S.nick;$('#pfNm').textContent=S.nick;$('#pfId').textContent=S.id;$('#pfW').textContent=S.w;$('#pfL').textContent=S.l;$('#nickIn').value=S.nick}
+function renderProfile(){const a=S.nick[0].toUpperCase();$('#meAv').textContent=a;$('#pfAv').textContent=a;$('#pfIdAv').textContent=a;$('#meNm').textContent=S.nick;$('#pfNm').textContent=S.nick;$('#pfId').textContent=S.id;$('#pfW').textContent=S.w;$('#pfL').textContent=S.l;$('#nickIn').value=S.nick}
 function renderFriends(){const el=$('#frList');el.innerHTML=S.friends.length?'':'<div class="empty">Пока нет друзей. Введи ID друга выше.</div>';
  S.friends.forEach(f=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<span class="av">${f.nick[0].toUpperCase()}</span><div class="n">${esc(f.nick)}<small>ID ${f.id}</small></div><button class="btn s">В бой</button>`;r.querySelector('button').onclick=()=>invite(f);el.appendChild(r)})}
 function renderInbox(){const el=$('#inbox');el.innerHTML=S.inbox.length?'':'<div class="empty">Новых уведомлений нет.</div>';
@@ -256,7 +256,7 @@ function invite(f){closeAll();toast('Приглашение отправлено
 function incoming(){const names=['Мама','Али','Рустам','Амир'];const nm=names[Math.floor(Math.random()*names.length)];
  S.inbox.push({id:'q'+Date.now(),type:'friend',from:String(Math.floor(100000+Math.random()*899999)),nick:nm});save();renderInbox();toast(nm+' хочет добавить тебя в друзья')}
 
-$('#meBtn').onclick=()=>{$('#ovProfile').classList.add('on');tapProfile()};$('#pfAv').onclick=tapProfile;
+$('#meBtn').onclick=()=>{$('#ovProfile').classList.add('on')};$('#pfIdAv').onclick=tapProfile;
 $('#frBtn').onclick=()=>{renderFriends();$('#ovFriends').classList.add('on')};
 $('#bellBtn').onclick=()=>{renderInbox();$('#ovInbox').classList.add('on')};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('on'));
